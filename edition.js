@@ -1,1 +1,35 @@
-(()=>{const section=document.createElement('section');section.className='manifesto reveal-section';section.innerHTML='<small>01 / The milestone</small><h2>One chapter ends.<br><em>Another begins.</em></h2><p>Tran Bao Duy · Bachelor’s Degree · Software Engineering · Class of 2026</p>';document.querySelector('#gallery').before(section);const title=document.createElement('div');title.className='strip-title';title.innerHTML='<small>03 / The contact sheet</small><h2>Every frame.</h2>';const strip=document.createElement('div');strip.className='filmstrip';document.querySelectorAll('.tile').forEach((tile,i)=>{const b=document.createElement('button');b.setAttribute('aria-label','Open photograph '+(i+1));const img=tile.querySelector('img').cloneNode();b.append(img);b.onclick=()=>tile.click();strip.append(b)});document.querySelector('footer').before(title,strip);document.querySelector('footer').insertAdjacentHTML('beforeend','<div class="edition"><small>TBD / The 2026 Edition</small><a href="#home"><small>Back to top ↑</small></a></div>');document.querySelector('.intro small').textContent='02 / The collection — '+window.album.photos.length+' photographs';const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('seen');io.unobserve(e.target)}}));io.observe(section);})();
+$('#quantity').textContent = 'Class of 2026 · ' + photos.length + ' photographs';
+const observer = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    entry.target.classList.add('visible');
+    observer.unobserve(entry.target);
+  }
+}, {rootMargin:'0px 0px -5% 0px'});
+photos.forEach((src, index) => {
+  const tile = document.createElement('button');
+  tile.className = 'tile';
+  tile.setAttribute('aria-label', 'View photograph ' + (index + 1));
+  const image = new Image();
+  image.loading = 'lazy';
+  image.alt = 'Graduation photograph ' + (index + 1);
+  if (dimensions[src]) {
+    const [width, height] = dimensions[src];
+    image.width = width;
+    image.height = height;
+  }
+  image.src = printSource(src);
+  const caption = document.createElement('span');
+  caption.textContent = 'No. ' + pad(index + 1);
+  tile.append(image, caption);
+  tile.onclick = () => show(index);
+  $('#photos').append(tile);
+  observer.observe(tile);
+  if (!reducedMotion.matches && matchMedia('(pointer:fine)').matches) {
+    tile.onpointermove = e => {
+      const r = tile.getBoundingClientRect();
+      image.style.transform = 'rotateY(' + ((e.clientX-r.left)/r.width-.5)*6 + 'deg) scale(1.015)';
+    };
+    tile.onpointerleave = () => image.style.transform = '';
+  }
+});

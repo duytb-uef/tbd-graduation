@@ -1,3 +1,57 @@
-(()=>{const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,hero=document.querySelector('.hero'),img=hero.querySelector('img'),photos=window.album.photos;const style=document.createElement('style');style.textContent=`
-.hero{isolation:isolate}.hero>div{z-index:2}.hero img{position:relative;z-index:1}.hero .hero-index{position:absolute;bottom:24px;left:7vw;font:10px Manrope,Arial;letter-spacing:.25em;color:#d6bc88;animation:none}.hero-index button{padding:8px;margin-left:8px;border-color:#d6bc8855}.cinema{position:relative;min-height:90svh;display:grid;place-items:center;overflow:hidden;background:#080808;border-block:1px solid #d6bc8830}.cinema img{width:100%;height:86svh;object-fit:contain;display:block}.cinema .cinema-caption{position:absolute;bottom:0;left:0;right:0;padding:4vw 7vw;background:linear-gradient(transparent,#080808e8);display:flex;align-items:end;justify-content:space-between;gap:12px}.cinema h2{font-size:clamp(36px,7vw,100px);line-height:.9;margin:8px 0;color:#f4eee5}.cinema button{background:#090909b0}.tile{perspective:1000px}.tile img{will-change:transform}.tile:focus-visible{outline:2px solid #d6bc88;outline-offset:6px}.chapter-mark{display:flex;align-items:center;gap:20px;padding:4vw 7vw;color:#d6bc88;font:10px Manrope,Arial;letter-spacing:.25em}.chapter-mark:after{content:'';height:1px;flex:1;background:#d6bc8840}.exhibition-toggle{position:fixed;bottom:20px;right:20px;z-index:30;background:#090909e8!important;border:1px solid #d6bc8880!important;backdrop-filter:blur(12px);font-size:10px!important}.exhibition-toggle:hover{background:#d6bc88!important;color:#090909!important}.viewer-zoom{cursor:zoom-in;transition:transform .25s}.viewer-zoom.zoomed{transform:scale(1.65);cursor:zoom-out}dialog{overflow:auto}.hero .hero-index{z-index:4}@media(max-width:700px){.hero .hero-index{bottom:6px;left:6vw}.cinema{min-height:65svh}.cinema img{height:65svh}.cinema .cinema-caption{padding:5vw}.exhibition-toggle{bottom:12px;right:12px}}@media(prefers-reduced-motion:reduce){.tile img{will-change:auto}}
-`;document.head.append(style);const mark=document.createElement('div');mark.className='chapter-mark';mark.textContent='THE PRIVATE COLLECTION / '+String(photos.length).padStart(2,'0')+' FRAMES';document.querySelector('#gallery').before(mark);const cinema=document.createElement('section');cinema.className='cinema';const picture=new Image();picture.src=photos[Math.floor(photos.length/2)];picture.loading='lazy';picture.alt='Selected graduation photograph';cinema.append(picture);const caption=document.createElement('div');caption.className='cinema-caption';caption.innerHTML='<div><small>Interlude / 2026</small><h2>Moments<br><i>made timeless.</i></h2></div><button type="button">View frame ↗</button>';caption.querySelector('button').onclick=()=>document.querySelectorAll('.tile')[Math.floor(photos.length/2)].click();cinema.append(caption);document.querySelector('.strip-title').before(cinema);const enter=document.createElement('button');enter.className='exhibition-toggle';enter.textContent='EXHIBITION MODE ↗';enter.onclick=()=>document.querySelector('.tile').click();document.body.append(enter);const full=document.querySelector('#full');full.classList.add('viewer-zoom');full.onclick=()=>full.classList.toggle('zoomed');new MutationObserver(()=>full.classList.remove('zoomed')).observe(full,{attributes:true,attributeFilter:['src']});if(!reduce&&matchMedia('(pointer:fine)').matches){document.querySelectorAll('.tile').forEach(tile=>{const im=tile.querySelector('img');tile.addEventListener('pointermove',e=>{const r=tile.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;im.style.transform='rotateY('+x*7+'deg) rotateX('+(-y*7)+'deg) scale(1.015)'});tile.addEventListener('pointerleave',()=>im.style.transform='')});}const count=document.createElement('div');count.className='hero-index';const label=document.createElement('span');const update=()=>{const i=window.album.hero.findIndex(p=>img.src.endsWith(p));label.textContent='FRAME '+String(Math.max(0,i)+1).padStart(2,'0')+' / '+String(window.album.hero.length).padStart(2,'0')};count.append(label);for(const d of [-1,1]){const b=document.createElement('button');b.textContent=d<0?'←':'→';b.setAttribute('aria-label',d<0?'Previous cover':'Next cover');b.onclick=()=>{const a=window.album.hero,i=a.findIndex(p=>img.src.endsWith(p));img.src=a[(i+d+a.length)%a.length]};count.append(b)}hero.append(count);new MutationObserver(update).observe(img,{attributes:true,attributeFilter:['src']});update();})();
+const viewer = $('#viewer'), stage = $('.stage'), full = $('#full');
+let current = 0, timer;
+let selection = photos;
+function show(index, list = photos) {
+  full.dataset.direction = index < current ? -1 : 1;
+  selection = list;
+  current = (index + selection.length) % selection.length;
+  stage.classList.remove('zoomed');
+  full.src = printSource(selection[current]);
+  $('#download').href = selection[current];
+  full.alt = 'Graduation photograph ' + (current + 1);
+  $('#count').textContent = (current + 1) + ' / ' + selection.length;
+  if (!viewer.open) viewer.showModal();
+  // Warm only the adjacent prints, including wrap-around at either end.
+  for (const delta of [-1,1]) {
+    const src = list[(current+delta+list.length)%list.length];
+    const image = new Image();
+    image.fetchPriority = 'low';
+    image.src = printSource(src);
+  }
+}
+function slideshow(active) {
+  clearInterval(timer);
+  timer = active ? setInterval(() => {
+    if (!document.hidden) show(current + 1, selection);
+  }, 4500) : null;
+  $('#play').textContent = active ? 'Pause' : 'Play';
+}
+function step(delta) {
+  slideshow(false);
+  show(current + delta, selection);
+}
+$('#exhibit').onclick = () => { show(0); slideshow(true); };
+$('#play').onclick = () => slideshow(!timer);
+$('#prev').onclick = () => step(-1);
+$('#next').onclick = () => step(1);
+$('#close').onclick = () => viewer.close();
+viewer.onclose = () => slideshow(false);
+viewer.onkeydown = e => {
+  if (e.key === 'ArrowLeft') step(-1);
+  if (e.key === 'ArrowRight') step(1);
+};
+full.onclick = e => {
+  slideshow(false);
+  const r = full.getBoundingClientRect();
+  if (stage.classList.toggle('zoomed')) {
+    stage.scrollLeft = (e.clientX-r.left)*1.8 - stage.clientWidth/2;
+    stage.scrollTop = (e.clientY-r.top)*1.8 - stage.clientHeight/2;
+  }
+};
+let start;
+stage.ontouchstart = e => { start = e.touches.length === 1 ? e.touches[0] : null; };
+stage.ontouchend = e => {
+  if (!start || stage.classList.contains('zoomed')) return;
+  const end = e.changedTouches[0], dx = end.clientX-start.clientX;
+  if (Math.abs(dx) > Math.max(32, Math.abs(end.clientY-start.clientY))) step(dx > 0 ? -1 : 1);
+};

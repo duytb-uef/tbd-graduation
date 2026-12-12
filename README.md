@@ -28,12 +28,13 @@ A personal digital graduation exhibition celebrating a milestone in my Software 
 
 | Feature | Description |
 | --- | --- |
-| Cinematic premiere | Animated monogram and curtain-opening sequence |
-| Hero slideshow | Rotating cover photographs with manual navigation |
-| Motion gallery | Scroll-driven horizontal photo sequence |
+| Cinematic premiere | Three prints fan out to reveal the cover portrait |
+| Cover portrait | Fixed selection with gentle camera movement |
+| Motion gallery | Swipe, drag or use arrows to browse featured photos in Cover Flow |
 | Editorial gallery | Asymmetric layouts and interactive CSS perspective |
 | Photo viewer | Full-screen dialog, keyboard navigation, swipe, zoom and downloads |
-| Grand finale | Animated photo wall, golden particles and personal credits |
+| Grand finale | Gold particles form TBD. above a Vietnamese letter with an animated signature |
+| Music | Optional looping soundtrack from [Donnie Homemade Visuals](https://www.tiktok.com/@donniehomemadevisuals/video/7614879181574393108) · A Little Dream of Me (fanmade) |
 | Responsive design | Layouts adapted for desktop and mobile |
 | Accessibility | Keyboard controls and reduced-motion support |
 | Social preview | Dedicated landscape portrait cover and Open Graph metadata |
@@ -49,13 +50,17 @@ tbd-graduation/
 ├── index.html              # Main exhibition
 ├── album.js                # Photo order and hero selection
 ├── images/                 # Original photographs
+├── prints/                 # WebP copies for display
+├── prints.js               # Dimensions and WebP availability
+├── soundtrack.js           # Playback controls and fade-in
 ├── luxury.css              # Editorial styling
 ├── signature.css           # Signature visual identity
-├── cinematic.js            # Intro, slideshow and reveal effects
-├── edition.js              # Editorial sections and filmstrip
-├── couture.js              # Interactive gallery and viewer enhancements
-├── premiere.js             # Curtain intro and scroll-driven gallery
-├── finale.js               # Closing sequence and particles
+├── cinematic.js            # Cover portrait and image selection
+├── edition.js              # Gallery tiles
+├── couture.js              # Photo viewer and slideshow
+├── premiere.js             # Cover Flow carousel
+├── sequence.js             # Scroll transition and particle monogram
+├── finale.js               # Closing sequence and letter
 ├── social-portrait-v2.jpg   # Social sharing cover
 └── README.md
 ```
@@ -74,7 +79,7 @@ Open http://localhost:8000 in your browser. Python is only needed for this optio
 
 ## Album maintenance
 
-Place photographs in `images/` and update the `photos` and `hero` arrays in `album.js`. Keep paths relative to the repository root. Preserve the original image files for downloads. Update the initial hero image and social preview metadata when changing the cover.
+Place photographs in `images/` and update the `photos` and `hero` arrays in `album.js`. Keep paths relative to the repository root. Preserve the original image files for downloads. The first hero entry opens the exhibition. The motion gallery uses the featured array in order, falling back to hero when no featured photos are available. For new photos, the site uses the original until a WebP copy is saved as prints/<original filename>.webp and its dimensions are listed in prints.js. Social preview metadata is independent of this selection.
 
 ## Deployment
 

@@ -1,3 +1,158 @@
-(()=>{const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const css=document.createElement('style');css.textContent=`
-.premiere{position:fixed;inset:0;z-index:200;display:grid;place-items:center;pointer-events:none;overflow:hidden}.premiere:before,.premiere:after{content:'';position:absolute;inset:0;background:#090909;transition:transform 1.25s cubic-bezier(.76,0,.24,1)}.premiere:before{clip-path:inset(0 50% 0 0)}.premiere:after{clip-path:inset(0 0 0 50%)}.premiere.open:before{transform:translateX(-100%)}.premiere.open:after{transform:translateX(100%)}.premiere-brand{position:relative;z-index:2;text-align:center;color:#d6bc88;transition:opacity .5s,transform .8s}.premiere-brand strong{display:block;font:normal clamp(80px,19vw,230px) 'Cormorant Garamond',Georgia;letter-spacing:.12em;animation:premiereType 1.5s both}.premiere.open .premiere-brand{opacity:0;transform:scale(1.15)}@keyframes premiereType{from{opacity:0;letter-spacing:.4em;filter:blur(12px)}to{opacity:1;letter-spacing:.12em;filter:blur(0)}}.opening{display:none!important}.hero{--spot:50%;background:radial-gradient(ellipse at var(--spot) 40%,#49371e 0%,#17130e 35%,#090909 75%)!important}.hero h1{animation:premiereHeading 1.5s 1.6s both}@keyframes premiereHeading{from{clip-path:inset(100% 0 0);transform:translateY(50px)}to{clip-path:inset(0);transform:none}}.motion-reel{position:relative;height:280vh;background:#090909}.motion-stage{position:sticky;top:0;height:100svh;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:2vh}.motion-stage header{position:static!important;background:transparent!important;border:0!important;padding:0 7vw!important;display:block}.motion-stage h2{font-size:clamp(48px,8vw,115px);line-height:.85;margin:10px 0;color:#f4eee5}.motion-track{display:flex;gap:3vw;width:max-content;padding:0 7vw;will-change:transform}.motion-frame{flex:none;width:clamp(220px,38vw,550px);height:58svh;background:#14110d!important;padding:0!important;border:1px solid #d6bc8850!important;overflow:hidden;position:relative}.motion-frame img{width:100%;height:100%;object-fit:contain}.motion-frame span{position:absolute;bottom:10px;left:10px;background:#090909d9;padding:8px;color:#d6bc88}.motion-meter{height:1px;background:#d6bc8830;margin:0 7vw}.motion-meter i{display:block;height:1px;background:#d6bc88;width:0}.pointer-ring{position:fixed;left:0;top:0;width:36px;height:36px;border:1px solid #d6bc88;border-radius:50%;pointer-events:none;z-index:80;transform:translate(-50%,-50%);opacity:0;transition:width .2s,height .2s,opacity .2s}.pointer-ring.active{width:64px;height:64px;background:#d6bc8818}.frame-flash{animation:frameFlash .55s both}@keyframes frameFlash{from{opacity:.15;filter:blur(7px);scale:.96}to{opacity:1;filter:blur(0);scale:1}}@media(max-width:700px){.motion-reel{height:220vh}.motion-frame{width:72vw;height:52svh}}@media(prefers-reduced-motion:reduce){.motion-reel{height:auto}.motion-stage{position:static;height:auto;padding:40px 0}.motion-track{width:auto;overflow-x:auto;transform:none!important}.premiere,.pointer-ring{display:none}.hero h1{animation:none!important}}
-`;document.head.append(css);const photos=window.album.photos,hero=document.querySelector('.hero');if(!reduced){const intro=document.createElement('div');intro.className='premiere';intro.innerHTML='<div class="premiere-brand"><small>THE GRADUATION COLLECTION</small><strong>TBD.</strong><small>CLASS OF 2026</small></div>';document.body.append(intro);setTimeout(()=>intro.classList.add('open'),1700);setTimeout(()=>intro.remove(),3100);hero.addEventListener('pointermove',e=>hero.style.setProperty('--spot',((e.clientX-hero.getBoundingClientRect().left)/hero.clientWidth*100)+'%'));}const reel=document.createElement('section');reel.className='motion-reel';reel.innerHTML='<div class="motion-stage"><header><small>THE MOTION GALLERY / SCROLL TO EXPLORE</small><h2>Time in <i>motion.</i></h2></header><div class="motion-track"></div><div class="motion-meter"><i></i></div></div>';const track=reel.querySelector('.motion-track');const picks=[...new Set(Array.from({length:Math.min(7,photos.length)},(_,i)=>Math.round(i*(photos.length-1)/Math.max(1,Math.min(7,photos.length)-1))))];picks.forEach(i=>{const b=document.createElement('button');b.className='motion-frame';const im=new Image();im.src=photos[i];im.loading='lazy';im.alt='Graduation photograph '+(i+1);const n=document.createElement('span');n.textContent=String(i+1).padStart(2,'0');b.append(im,n);b.onclick=()=>document.querySelectorAll('.tile')[i].click();track.append(b)});document.querySelector('#gallery').before(reel);if(!reduced){let pending=false;const render=()=>{pending=false;const r=reel.getBoundingClientRect(),p=Math.max(0,Math.min(1,-r.top/Math.max(1,reel.offsetHeight-innerHeight)));track.style.transform='translate3d('+(-p*Math.max(0,track.scrollWidth-innerWidth))+'px,0,0)';reel.querySelector('.motion-meter i').style.width=p*100+'%'};const schedule=()=>{if(!pending){pending=true;requestAnimationFrame(render)}};addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule);render();const full=document.querySelector('#full');new MutationObserver(()=>{full.classList.remove('frame-flash');void full.offsetWidth;full.classList.add('frame-flash')}).observe(full,{attributes:true,attributeFilter:['src']});if(matchMedia('(pointer:fine)').matches){const ring=document.createElement('div');ring.className='pointer-ring';document.body.append(ring);addEventListener('pointermove',e=>{ring.style.left=e.clientX+'px';ring.style.top=e.clientY+'px';ring.style.opacity='1';ring.classList.toggle('active',!!e.target.closest('button,a'))});document.addEventListener('pointerleave',()=>ring.style.opacity='0')}}})();
+(() => {
+  const reel = document.createElement('section');
+  reel.id = 'motion';
+  reel.className = 'motion-stage';
+  reel.setAttribute('aria-label', 'Featured photographs');
+  reel.innerHTML = `
+    <header><small>Swipe or drag to explore</small><h2>Time in <i>motion.</i></h2></header>
+    <div class="motion-track"></div>
+    <div class="film-controls">
+      <button aria-label="Previous featured photo">←</button>
+      <output></output>
+      <button aria-label="Next featured photo">→</button>
+    </div>`;
+  $('.hero').after(reel);
+  const track = reel.querySelector('.motion-track');
+  const [back, next] = reel.querySelectorAll('.film-controls button');
+  const count = reel.querySelector('output');
+  const chosen = window.album.featured?.filter(src => photos.includes(src));
+  const featured = chosen?.length ? chosen : covers;
+  const frames = featured.map((src,i) => {
+    const frame = document.createElement('button');
+    frame.className = 'motion-frame';
+    frame.setAttribute('aria-label','Open featured photo ' + (i+1));
+    const image = new Image();
+    image.src = printSource(src);
+    image.alt = '';
+    image.draggable = false;
+    const glow = image.cloneNode();
+    glow.className = 'ambient-print';
+    const print = document.createElement('span');
+    print.className = 'film-print';
+    print.append(glow,image);
+    frame.append(print);
+    frame.onclick = () => show(i,featured);
+    track.append(frame);
+    return frame;
+  });
+  let active = 0, drag, suppress = false;
+  let stride = 1, target = null, animation = 0;
+  let position = 0, velocity = 0, lastTime = 0;
+  const clamp = n => Math.max(0,Math.min(frames.length-1,n));
+  function update(index) {
+    active = clamp(index);
+    count.textContent = pad(active+1) + ' / ' + pad(frames.length);
+    frames.forEach((frame,i) => frame.classList.toggle('current',i === active));
+    back.disabled = active === 0;
+    next.disabled = active === frames.length-1;
+  }
+  // Keep the requested destination independent of the frame currently in view.
+  function stop() {
+    cancelAnimationFrame(animation);
+    animation = 0;
+    target = null;
+    velocity = 0;
+    track.classList.remove('moving');
+  }
+  function advance(now) {
+    const dt = Math.min(.05,Math.max(0,(now-lastTime)/1000));
+    lastTime = now;
+    // Closed-form critically damped spring, retaining speed when retargeted.
+    const error = position - target;
+    const rate = 18;
+    const slope = velocity + rate * error;
+    const decay = Math.exp(-rate*dt);
+    position = target + (error + slope*dt)*decay;
+    velocity = (velocity - rate*slope*dt)*decay;
+    const done = Math.abs(position-target)*stride < .45 && Math.abs(velocity) < .04;
+    if (done) position = target;
+    track.scrollLeft = position * stride;
+    render(position);
+    if (done) stop();
+    else animation = requestAnimationFrame(advance);
+  }
+  function go(index,instant=false) {
+    if (target === null) position = track.scrollLeft / stride;
+    target = clamp(index);
+    track.classList.add('moving');
+    if (instant || reducedMotion.matches || Math.abs(position-target)*stride < .5) {
+      position = target;
+      track.scrollLeft = position * stride;
+      render(position);
+      stop();
+    } else if (!animation) {
+      lastTime = performance.now();
+      animation = requestAnimationFrame(advance);
+    }
+  }
+  back.onclick = () => go((target ?? active)-1);
+  next.onclick = () => go((target ?? active)+1);
+  // Keep the scroll snap targets flat and rotate only the inner prints.
+  function render(position) {
+    const nearest = clamp(Math.round(position));
+    if (nearest !== active) update(nearest);
+    frames.forEach((frame,i) => {
+      const d = i - position;
+      const side = Math.max(-1,Math.min(1,d));
+      const depth = Math.abs(side);
+      const print = frame.firstElementChild;
+      print.style.transform = 'perspective(950px) translateX(' + (-side*20) +
+        '%) rotateY(' + (-side*43) + 'deg) scale(' + (1-depth*.20) + ')';
+      print.style.opacity = Math.max(.15,1-Math.abs(d)*.39);
+      frame.style.zIndex = i === nearest ? 2 : 1;
+    });
+  }
+  track.onscroll = () => {
+    if (target === null) render(track.scrollLeft / stride);
+  };
+  track.addEventListener('wheel',e => {
+    if (e.deltaX || e.shiftKey) stop();
+  },{passive:true});
+  reel.onkeydown = e => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const destination = clamp((target ?? active) + (e.key === 'ArrowRight' ? 1 : -1));
+    go(destination);
+    frames[destination].focus({preventScroll:true});
+  };
+  // Touch and trackpads use native horizontal scroll and snapping.
+  track.onpointerdown = e => {
+    suppress = false;
+    stop();
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    drag = {x:e.clientX, left:track.scrollLeft, index:active};
+  };
+  track.onpointermove = e => {
+    if (!drag || !(e.buttons & 1)) return;
+    const dx = drag.x-e.clientX;
+    if (!suppress && Math.abs(dx) < 6) return;
+    suppress = true;
+    track.setPointerCapture(e.pointerId);
+    track.classList.add('dragging');
+    track.scrollLeft = drag.left + dx;
+  };
+  function endDrag(e) {
+    if (!drag) return;
+    const origin = drag;
+    drag = null;
+    if (!suppress) return;
+    const dx = origin.x-e.clientX;
+    const distance = Math.abs(dx) > 28 ? Math.max(1, Math.round(Math.abs(dx)/stride)) : 0;
+    go(origin.index + Math.sign(dx)*distance);
+    track.classList.remove('dragging');
+  }
+  track.onpointerup = track.onpointercancel = endDrag;
+  track.onpointerleave = () => { if (!suppress) drag = null; };
+  track.addEventListener('click',e => {
+    if (suppress && e.detail) e.stopPropagation();
+    suppress = false;
+  },true);
+  viewer.addEventListener('close',() => { if (selection === featured) go(current,true); });
+  function measure() {
+    stride = frames.length > 1 ? frames[1].offsetLeft - frames[0].offsetLeft : 1;
+    go(target ?? active,true);
+  }
+  new ResizeObserver(measure).observe(track);
+  update(0);
+  measure();
+})();

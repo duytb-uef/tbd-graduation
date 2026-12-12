@@ -1,3 +1,18 @@
-(()=>{const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;const css=document.createElement('style');css.textContent=`
-body{overflow-x:hidden}.opening{position:fixed;inset:0;z-index:100;background:#0b0b0a;display:grid;place-content:center;text-align:center;transition:opacity .8s,visibility .8s}.opening strong{font:normal clamp(64px,14vw,160px) Georgia;color:#d4b780;letter-spacing:.12em}.opening.done{opacity:0;visibility:hidden;pointer-events:none}.opening small{animation:appear 1s both}.progress{position:fixed;top:0;left:0;height:3px;background:#d4b780;z-index:90;width:0}header{position:sticky;top:0;z-index:20;background:#10100fe8;backdrop-filter:blur(16px)}.hero{position:relative;overflow:hidden;min-height:90vh}.hero>div{animation:rise 1.3s .5s both}.hero img{transition:opacity .65s,transform 1.5s;animation:appear 1.5s both}.hero img.changing{opacity:0;transform:scale(.97)}.tile{overflow:hidden;transition:opacity .8s,transform .8s}.tile img{transition:transform .65s,border-color .4s}.tile:hover img{transform:scale(1.035)}.reveal{opacity:0;transform:translateY(45px)}.reveal.visible{opacity:1;transform:translateY(0)}.intro{transition:opacity 1s,transform 1s}dialog[open] img{animation:appear .4s}.cta{transition:background .3s,color .3s}.cta:hover{background:#d4b780;color:#101010}@keyframes rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}@keyframes appear{from{opacity:0}to{opacity:1}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
-`;document.head.append(css);const bar=document.createElement('div');bar.className='progress';document.body.append(bar);const hero=document.querySelector('.hero img');const update=()=>{const max=document.documentElement.scrollHeight-innerHeight;bar.style.width=(max>0?scrollY/max*100:0)+'%';if(!reduce&&scrollY<innerHeight)hero.style.translate='0 '+Math.min(scrollY*.08,50)+'px'};addEventListener('scroll',update,{passive:true});update();if(!reduce){const intro=document.createElement('div');intro.className='opening';intro.innerHTML='<strong>TBD</strong><small>Graduation / Class of 2026</small>';document.body.append(intro);setTimeout(()=>intro.classList.add('done'),1400);setTimeout(()=>intro.remove(),2300);const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');observer.unobserve(e.target)}}),{threshold:.08});document.querySelectorAll('.tile,.intro').forEach((el,i)=>{el.classList.add('reveal');el.style.transitionDelay=(i%3)*100+'ms';observer.observe(el)});hero.src=window.album.hero[0];let index=0;const slides=window.album.hero;setInterval(()=>{if(document.hidden||scrollY>innerHeight)return;const next=new Image();next.onload=()=>{hero.classList.add('changing');setTimeout(()=>{hero.src=next.src;hero.classList.remove('changing')},650)};next.src=slides[++index%slides.length]},6500)}let start=0;const viewer=document.querySelector('#viewer');viewer.addEventListener('touchstart',e=>{start=e.changedTouches[0].clientX},{passive:true});viewer.addEventListener('touchend',e=>{const delta=e.changedTouches[0].clientX-start;if(Math.abs(delta)>60)document.querySelector(delta>0?'#prev':'#next').click()},{passive:true});})();
+const $ = selector => document.querySelector(selector);
+const {photos, hero: covers} = window.album;
+const pad = n => String(n).padStart(2, '0');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const cover = $('.cover');
+const portrait = new Image();
+portrait.alt = 'Trần Bảo Duy · Class of 2026';
+portrait.fetchPriority = 'high';
+portrait.className = 'wide';
+portrait.onload = () => {
+  portrait.className = portrait.naturalWidth > portrait.naturalHeight ? 'wide' : 'portrait';
+};
+function printSource(src) {
+  return dimensions[src] ? src.replace('images/', 'prints/') + '.webp' : src;
+}
+portrait.src = printSource(covers[0]);
+cover.append(portrait);
+cover.onclick = () => show(photos.indexOf(covers[0]));
